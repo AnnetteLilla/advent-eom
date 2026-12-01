@@ -193,6 +193,122 @@ $('#back-login').addEventListener('click', () => {
   show('login');
 });
 
+// ---------- Fülek: belépő link / jelszó ----------
+
+const PREFERS_PASSWORD_KEY = 'advent-prefers-password';
+
+function selectTab(which) {
+  const isPw = which === 'password';
+  $('#tab-password').classList.toggle('active', isPw);
+  $('#tab-link').classList.toggle('active', !isPw);
+  $('#tab-password').setAttribute('aria-selected', String(isPw));
+  $('#tab-link').setAttribute('aria-selected', String(!isPw));
+  $('#pane-password').hidden = !isPw;
+  $('#pane-link').hidden = isPw;
+}
+$('#tab-link').addEventListener('click', () => selectTab('link'));
+$('#tab-password').addEventListener('click', () => selectTab('password'));
+$('#to-link').addEventListener('click', () => {
+  const email = $('#password-form').email.value.trim();
+  if (email) $('#login-form').email.value = email;
+  selectTab('link');
+});
+// Aki már beállított jelszót ezen az eszközön, annak a jelszavas fül nyílik meg elsőként
+if (localStorage.getItem(PREFERS_PASSWORD_KEY) === '1') selectTab('password');
+
+// ---------- Belépés jelszóval ----------
+
+function setPwLoginMsg(text, isError = false) {
+  const el = $('#password-msg');
+  el.textContent = text;
+  el.classList.toggle('error', isError);
+}
+
+$('#password-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const email = form.email.value.trim();
+  const password = form.password.value;
+  if (!email || !password) return setPwLoginMsg('Add meg az e-mail címed és a jelszavad.', true);
+
+  const btn = form.querySelector('button[type=submit]');
+  btn.disabled = true;
+  setPwLoginMsg('Belépés…');
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  btn.disabled = false;
+
+  if (error) {
+    console.error('Jelszavas belépés hiba:', error.status, error.code, error.message);
+    if (error.code === 'invalid_credentials' || /invalid login credentials/i.test(error.message)) {
+      setPwLoginMsg('Hibás e-mail cím vagy jelszó. Ha még nem állítottál be jelszót, kérj belépő linket.', true);
+    } else if (error.code === 'email_not_confirmed') {
+      setPwLoginMsg('Az e-mail címed még nincs megerősítve. Kérj belépő linket.', true);
+    } else if (error.status === 429) {
+      setPwLoginMsg('Túl sok próbálkozás. Kérjük, várj pár percet.', true);
+    } else {
+      setPwLoginMsg(`Nem sikerült belépni. (${error.message || 'ismeretlen hiba'})`, true);
+    }
+    return;
+  }
+  form.password.value = '';
+  setPwLoginMsg('');
+  localStorage.setItem(PREFERS_PASSWORD_KEY, '1');
+});
+
+// ---------- Jelszó beállítása (belépés után) ----------
+
+const pwModal = $('#pw-modal');
+
+function setPwMsg(text, kind = '') {
+  const el = $('#pw-msg');
+  el.textContent = text;
+  el.classList.toggle('error', kind === 'error');
+  el.classList.toggle('ok', kind === 'ok');
+}
+
+$('#set-password').addEventListener('click', () => {
+  const form = $('#pw-form');
+  form.reset();
+  form.username.value = session?.user?.email || '';
+  setPwMsg('');
+  pwModal.showModal();
+});
+$('#pw-close').addEventListener('click', () => pwModal.close());
+pwModal.addEventListener('click', (e) => {
+  if (e.target === pwModal) pwModal.close();
+});
+
+$('#pw-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const password = form.password.value;
+  if (password.length < 8) return setPwMsg('A jelszó legyen legalább 8 karakter.', 'error');
+  if (password !== form.password2.value) return setPwMsg('A két jelszó nem egyezik.', 'error');
+
+  const btn = form.querySelector('button[type=submit]');
+  btn.disabled = true;
+  setPwMsg('Mentés…');
+  const { error } = await sb.auth.updateUser({ password });
+  btn.disabled = false;
+
+  if (error) {
+    console.error('Jelszó mentése hiba:', error.status, error.code, error.message);
+    if (error.code === 'weak_password') {
+      setPwMsg('Ez a jelszó túl gyenge vagy túl gyakori. Válassz egy hosszabbat, betűkkel és számokkal.', 'error');
+    } else if (error.code === 'same_password') {
+      setPwMsg('Ez megegyezik a jelenlegi jelszavaddal.', 'error');
+    } else if (error.code === 'reauthentication_needed' || error.status === 401) {
+      setPwMsg('Biztonsági okból lépj ki, lépj be újra belépő linkkel, és utána állítsd be a jelszót.', 'error');
+    } else {
+      setPwMsg(`Nem sikerült menteni. (${error.message || 'ismeretlen hiba'})`, 'error');
+    }
+    return;
+  }
+  localStorage.setItem(PREFERS_PASSWORD_KEY, '1');
+  pwModal.close();
+  toast('A jelszavad elmentve. Legközelebb jelszóval is beléphetsz.');
+});
+
 $('#logout').addEventListener('click', async () => {
   await sb.auth.signOut();
 });

@@ -50,7 +50,8 @@ Ha egy mappa üres, a felhasználó a „hamarosan felkerül” üzenetet látja
 ### 1. Supabase
 
 1. **SQL Editor** → illeszd be és futtasd le a `supabase/setup.sql`, majd a `supabase/002_marketing.sql` tartalmát.
-2. **Authentication → Sign In / Providers → Email**: legyen bekapcsolva.
+2. **Authentication → Sign In / Providers → Email**: legyen bekapcsolva. Itt állítható a jelszavak
+   minimális hossza (javasolt: 8) és a kiszivárgott jelszavak tiltása (*Prevent use of leaked passwords*).
 3. **Authentication → URL Configuration**:
    - *Site URL*: a Vercel-cím, pl. `https://advent.vercel.app`
    - *Redirect URLs*: ugyanez, plusz helyi teszthez `http://localhost:3000`

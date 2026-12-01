@@ -116,7 +116,7 @@ main {
 
 form { display: grid; gap: 14px; margin-top: 18px; }
 label { display: grid; gap: 6px; font-weight: 600; font-size: 0.95rem; }
-input[type='text'], input:not([type]), input[type='email'] {
+input[type='text'], input:not([type]), input[type='email'], input[type='password'] {
   font: inherit;
   padding: 11px 13px;
   border: 1.5px solid #cfd5e2;
@@ -161,8 +161,40 @@ label.check .optional { color: var(--muted); font-style: normal; font-size: 0.9e
 }
 .card .link-btn { color: var(--blue); }
 
+/* Fülek a belépő kártyán */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: -6px 0 20px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #ece5d6;
+}
+.tab {
+  flex: 1;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.tab.active { background: #fff; color: var(--red-deep); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+.tab:focus-visible { outline: 3px solid rgba(31, 79, 163, 0.35); }
+.small { font-size: 0.9rem; }
+.card .small { margin-top: 18px; }
+
+.user-actions { display: flex; gap: 6px; align-items: center; }
+
+dialog.small-dialog { width: min(440px, 100% - 24px); }
+dialog.small-dialog p { margin-top: 0; }
+
 .form-msg { margin: 0; min-height: 1.4em; font-size: 0.95rem; color: var(--muted); }
 .form-msg.error, .error { color: var(--red); }
+.form-msg.ok { color: #1d7a3e; }
 .muted { color: var(--muted); }
 .center { text-align: center; }
 #view-loading .muted, #view-calendar .muted { color: #b7c3dc; }

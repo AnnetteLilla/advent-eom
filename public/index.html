@@ -24,7 +24,11 @@
     </div>
     <div class="user-box" id="user-box" hidden>
       <span id="user-name"></span>
-      <button type="button" class="link-btn" id="logout">Kilépés</button>
+      <span class="user-actions">
+        <button type="button" class="link-btn" id="set-password">Jelszó beállítása</button>
+        <span aria-hidden="true">·</span>
+        <button type="button" class="link-btn" id="logout">Kilépés</button>
+      </span>
     </div>
   </header>
 
@@ -34,10 +38,34 @@
     </section>
 
     <section class="view card" id="view-login" hidden>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" class="tab active" id="tab-link" aria-selected="true" aria-controls="pane-link">Regisztráció / belépő link</button>
+        <button type="button" role="tab" class="tab" id="tab-password" aria-selected="false" aria-controls="pane-password">Belépés jelszóval</button>
+      </div>
+
+      <div id="pane-password" role="tabpanel" aria-labelledby="tab-password" hidden>
+        <h2>Üdv újra!</h2>
+        <p>Ha már beállítottál jelszót, itt beléphetsz vele.</p>
+        <form id="password-form" method="post" action="#" onsubmit="return false" novalidate>
+          <label>E-mail cím
+            <input name="email" type="email" required autocomplete="username" maxlength="200">
+          </label>
+          <label>Jelszó
+            <input name="password" type="password" required autocomplete="current-password" maxlength="72">
+          </label>
+          <button type="submit" class="btn">Belépés</button>
+          <p class="form-msg" id="password-msg" role="status" aria-live="polite"></p>
+        </form>
+        <p class="muted small">Még nincs jelszavad, vagy elfelejtetted?
+          <button type="button" class="link-btn" id="to-link">Kérj belépő linket</button>, és belépés után
+          a jobb felső sarokban beállíthatsz újat.</p>
+      </div>
+
+      <div id="pane-link" role="tabpanel" aria-labelledby="tab-link">
       <h2>Csatlakozz!</h2>
       <p>24 napon át minden nap kinyílik egy új ablak egy egyszerű, otthon is végezhető öngyógyító módszerrel.
-        Add meg a neved és az e-mail címed, és küldünk egy belépő linket. Jelszó nem kell.</p>
-      <form id="login-form" novalidate>
+        Add meg a neved és az e-mail címed, és küldünk egy belépő linket. Belépés után jelszót is beállíthatsz.</p>
+      <form id="login-form" method="post" action="#" onsubmit="return false" novalidate>
         <label>Név
           <input name="name" required autocomplete="name" maxlength="100">
         </label>
@@ -57,6 +85,7 @@
         <button type="submit" class="btn">Belépő link küldése</button>
         <p class="form-msg" id="login-msg" role="status" aria-live="polite"></p>
       </form>
+      </div>
     </section>
 
     <section class="view card" id="view-sent" hidden>
@@ -88,6 +117,23 @@
     <button type="button" class="modal-close" id="modal-close" aria-label="Bezárás">×</button>
     <h2 id="modal-title"></h2>
     <div id="modal-body" class="modal-body"></div>
+  </dialog>
+
+  <dialog id="pw-modal" class="small-dialog" aria-labelledby="pw-title">
+    <button type="button" class="modal-close" id="pw-close" aria-label="Bezárás">×</button>
+    <h2 id="pw-title">Jelszó beállítása</h2>
+    <p>Jelszóval bármelyik eszközről beléphetsz, belépő link nélkül is. Legalább 8 karakter legyen.</p>
+    <form id="pw-form" method="post" action="#" onsubmit="return false" novalidate>
+      <input type="email" name="username" autocomplete="username" hidden>
+      <label>Új jelszó
+        <input name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+      </label>
+      <label>Új jelszó még egyszer
+        <input name="password2" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+      </label>
+      <button type="submit" class="btn">Jelszó mentése</button>
+      <p class="form-msg" id="pw-msg" role="status" aria-live="polite"></p>
+    </form>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
