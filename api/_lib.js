@@ -3,8 +3,16 @@
 import { createClient } from '@supabase/supabase-js';
 
 export const TOTAL_DAYS = 24;
-const ADVENT_FOLDER = () => process.env.ADVENT_FOLDER || 'Advent';
-const DATA_FOLDER = () => process.env.DATA_FOLDER || 'Data';
+// Két külön privát bucket:
+//   Advent bucket: December1/ … December24/ (a gyökérben)
+//   Data bucket:   Adatkezeles.pdf (a gyökérben)
+// Az *_FOLDER változókkal a bucketen belüli almappa is megadható (alapból nincs).
+const clean = (s) => (s || '').trim().replace(/^\/+|\/+$/g, '');
+const ADVENT_FOLDER = () => clean(process.env.ADVENT_FOLDER);
+const DATA_FOLDER = () => clean(process.env.DATA_FOLDER);
+export const adventBucket = () => clean(process.env.SUPABASE_BUCKET) || 'Advent';
+export const dataBucket = () => clean(process.env.DATA_BUCKET) || 'Data';
+const join = (folder, name) => (folder ? `${folder}/${name}` : name);
 const SIGNED_URL_SECONDS = 60 * 60; // 1 óra
 
 /** https://xxx.supabase.co – levágja a véletlenül bemásolt /rest/v1/ stb. részt és a szóközöket. */
@@ -27,12 +35,6 @@ export function adminClient() {
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-}
-
-function bucket() {
-  const b = (process.env.SUPABASE_BUCKET || '').trim().replace(/^\/+|\/+$/g, '');
-  if (!b) throw new Error('Hiányzik a SUPABASE_BUCKET környezeti változó.');
-  return b;
 }
 
 /** A mai nap budapesti idő szerint: { y, m, d }. ADVENT_TEST_DATE=2026-12-05 felülírja (teszteléshez). */
@@ -91,9 +93,9 @@ function kindOf(name, mimetype = '') {
 }
 
 /** Egy Storage-mappa fájljai aláírt (ideiglenes) linkkel, név szerint rendezve. */
-export async function listFolder(sb, folder) {
+export async function listFolder(sb, bucketName, folder) {
   const { data, error } = await sb.storage
-    .from(bucket())
+    .from(bucketName)
     .list(folder, { limit: 100, sortBy: { column: 'name', order: 'asc' } });
   if (error) throw error;
 
@@ -102,9 +104,9 @@ export async function listFolder(sb, folder) {
   );
   if (files.length === 0) return [];
 
-  const paths = files.map((f) => `${folder}/${f.name}`);
+  const paths = files.map((f) => join(folder, f.name));
   const { data: signed, error: signErr } = await sb.storage
-    .from(bucket())
+    .from(bucketName)
     .createSignedUrls(paths, SIGNED_URL_SECONDS);
   if (signErr) throw signErr;
 
@@ -116,13 +118,16 @@ export async function listFolder(sb, folder) {
   }));
 }
 
-export const dayFolder = (day) => `${ADVENT_FOLDER()}/December${day}`;
+export const dayFolder = (day) => join(ADVENT_FOLDER(), `December${day}`);
 export const dataFolder = () => DATA_FOLDER();
 
-/** Az Adatkezelési Tájékoztató fájlja a Data mappából. */
+/** Egy nap fájljai az Advent bucketből. */
+export const listDay = (sb, day) => listFolder(sb, adventBucket(), dayFolder(day));
+
+/** Az Adatkezelési Tájékoztató fájlja a Data bucketből. */
 export async function privacyFile(sb) {
-  const files = await listFolder(sb, dataFolder());
-  const wanted = process.env.PRIVACY_FILE;
+  const files = await listFolder(sb, dataBucket(), dataFolder());
+  const wanted = (process.env.PRIVACY_FILE || '').trim();
   return (
     (wanted && files.find((f) => f.name === wanted)) ||
     files.find((f) => /adatkezel|privacy|tajekoztato|tájékoztató/i.test(f.name)) ||

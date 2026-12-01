@@ -11,22 +11,23 @@ Adatkezelési Tájékoztatót, majd e-mailben kapott belépő linkkel lép be. A
 | `public/` | A weboldal (HTML, CSS, JS, `logo.svg` – piros-kék yin-jang) |
 | `api/config.js` | Supabase URL, anon kulcs és hogy ma hányadik ablakig lehet nyitni |
 | `api/day.js` | Egy nap fájljai – csak belépett felhasználónak és csak az adott naptól |
-| `api/privacy.js` | Az Adatkezelési Tájékoztató a `Data` mappából (`/api/privacy?open=1` megnyitja) |
+| `api/privacy.js` | Az Adatkezelési Tájékoztató a `Data` bucketből (`/api/privacy?open=1` megnyitja) |
 | `supabase/setup.sql` | `advent_users` tábla (név, e-mail, hozzájárulás ideje és verziója) |
 
-A bucket **privát marad**: a fájlokat a szerver adja ki 1 óráig érvényes, aláírt linkkel.
+A bucketek **privátok maradnak**: a fájlokat a szerver adja ki 1 óráig érvényes, aláírt linkkel.
 
 ## A napok tartalma (Supabase Storage)
 
+Két külön, privát bucket:
+
 ```
-<bucket>/
-  Advent/
-    December1/   ← 1. nap
-    December2/   ← 2. nap
-    …
-    December24/
-  Data/
-    Adatkezelesi_tajekoztato.pdf
+Advent  (bucket)
+  December1/   ← 1. nap
+  December2/   ← 2. nap
+  …
+  December24/
+Data    (bucket)
+  Adatkezeles.pdf
 ```
 
 Egy napi mappában bármennyi fájl lehet. Név szerinti sorrendben jelennek meg, ezért érdemes számmal
@@ -72,7 +73,7 @@ Ha egy mappa üres, a felhasználó a „hamarosan felkerül” üzenetet látja
    | `SUPABASE_URL` | Supabase → Project Settings → API → Project URL |
    | `SUPABASE_ANON_KEY` | anon / publishable kulcs |
    | `SUPABASE_SERVICE_ROLE_KEY` | service_role / secret kulcs (**titkos, csak itt!**) |
-   | `SUPABASE_BUCKET` | a bucket neve |
+   | `SUPABASE_BUCKET` | a napok bucketje: `Advent` (ha nincs megadva, ez az alapértelmezés) |
    | `ADVENT_YEAR` | `2026` |
 
 3. **Deploy** (vagy Redeploy, ha a változókat utólag adtad meg).

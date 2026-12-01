@@ -1,5 +1,5 @@
 // Egy nap tartalma. Csak bejelentkezett felhasználónak, és csak az adott naptól kezdve.
-import { adminClient, openUpTo, listFolder, dayFolder, fail, TOTAL_DAYS } from './_lib.js';
+import { adminClient, openUpTo, listDay, fail, TOTAL_DAYS } from './_lib.js';
 
 export default async function handler(req, res) {
   const day = Number(req.query.day);
@@ -17,7 +17,7 @@ export default async function handler(req, res) {
 
     if (day > openUpTo()) return fail(res, 403, 'Ez az ablak még zárva van.');
 
-    const files = await listFolder(sb, dayFolder(day));
+    const files = await listDay(sb, day);
     res.setHeader('Cache-Control', 'no-store');
     return res.status(200).json({ day, files });
   } catch (err) {
