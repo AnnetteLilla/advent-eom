@@ -187,6 +187,8 @@ label.check .optional { color: var(--muted); font-style: normal; font-size: 0.9e
 .small { font-size: 0.9rem; }
 .card .small { margin-top: 18px; }
 
+.captcha { min-height: 65px; font-size: 0.9rem; color: var(--muted); }
+
 .user-actions { display: flex; gap: 6px; align-items: center; }
 
 dialog.small-dialog { width: min(440px, 100% - 24px); }

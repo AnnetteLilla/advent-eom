@@ -11,6 +11,8 @@ export default function handler(req, res) {
   res.status(200).json({
     supabaseUrl,
     supabaseAnonKey,
+    // Cloudflare Turnstile nyilvános kulcsa; ha nincs megadva, a CAPTCHA ki van kapcsolva
+    turnstileSiteKey: (process.env.TURNSTILE_SITE_KEY || '').trim() || null,
     openUpTo: openUpTo(),
     todayDay: todayDay(),
   });

@@ -91,7 +91,66 @@ function render() {
     show('calendar');
   } else {
     show(waitingForEmail ? 'sent' : 'login');
+    if (!waitingForEmail) renderCaptcha($('#pane-password').hidden ? 'link' : 'password');
   }
+}
+
+// ---------- CAPTCHA (Cloudflare Turnstile) ----------
+// Csak akkor aktív, ha a szerver ad TURNSTILE_SITE_KEY-t. A token egyszer használható,
+// ezért minden belépési kísérlet után új ellenőrzés indul.
+
+const CAPTCHA_WAIT = 'Kérjük, várd meg, amíg a gomb fölötti biztonsági ellenőrzés zöld pipát mutat.';
+const captcha = { link: { id: null, token: null }, password: { id: null, token: null } };
+let turnstilePromise = null;
+
+function loadTurnstile() {
+  if (!turnstilePromise) {
+    turnstilePromise = new Promise((resolve, reject) => {
+      window.onTurnstileLoad = () => resolve(window.turnstile);
+      const s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad';
+      s.async = true;
+      s.onerror = () => {
+        turnstilePromise = null;
+        reject(new Error('A biztonsági ellenőrzés nem töltődött be.'));
+      };
+      document.head.appendChild(s);
+    });
+  }
+  return turnstilePromise;
+}
+
+async function renderCaptcha(which) {
+  if (!config?.turnstileSiteKey || captcha[which].id !== null) return;
+  captcha[which].id = 'pending';
+  const el = $(`#captcha-${which}`);
+  el.hidden = false;
+  try {
+    const ts = await loadTurnstile();
+    captcha[which].id = ts.render(el, {
+      sitekey: config.turnstileSiteKey,
+      language: 'hu',
+      theme: 'light',
+      size: 'flexible',
+      callback: (token) => (captcha[which].token = token),
+      'expired-callback': () => (captcha[which].token = null),
+      'error-callback': () => {
+        captcha[which].token = null;
+      },
+    });
+  } catch (e) {
+    captcha[which].id = null;
+    el.textContent = 'A biztonsági ellenőrzés nem töltődött be. Frissítsd az oldalt.';
+  }
+}
+
+const captchaPending = (which) => !!config?.turnstileSiteKey && !captcha[which].token;
+const captchaToken = (which) => captcha[which].token || undefined;
+
+function resetCaptcha(which) {
+  const id = captcha[which].id;
+  captcha[which].token = null;
+  if (id !== null && id !== 'pending' && window.turnstile) window.turnstile.reset(id);
 }
 
 // ---------- Belépés ----------
@@ -138,6 +197,8 @@ $('#login-form').addEventListener('submit', async (e) => {
   if (marketing) localStorage.setItem(MARKETING_KEY, '1');
   else localStorage.removeItem(MARKETING_KEY);
 
+  if (captchaPending('link')) return setLoginMsg(CAPTCHA_WAIT, true);
+
   const btn = form.querySelector('button[type=submit]');
   btn.disabled = true;
   setLoginMsg('Küldés…');
@@ -146,6 +207,7 @@ $('#login-form').addEventListener('submit', async (e) => {
     email,
     options: {
       emailRedirectTo: location.origin + location.pathname,
+      captchaToken: captchaToken('link'),
       data: {
         name,
         privacy_accepted_at: new Date().toISOString(),
@@ -155,6 +217,7 @@ $('#login-form').addEventListener('submit', async (e) => {
     },
   });
   btn.disabled = false;
+  resetCaptcha('link'); // a token egyszer használható
 
   if (error) {
     console.error('Belépő link hiba:', error.status, error.code, error.message);
@@ -170,6 +233,9 @@ $('#login-form').addEventListener('submit', async (e) => {
 function otpErrorText(error) {
   const code = error.code || '';
   const msg = error.message || '';
+  if (code === 'captcha_failed' || /captcha/i.test(msg)) {
+    return 'A biztonsági ellenőrzés nem sikerült. Várd meg az új ellenőrzést, és próbáld újra.';
+  }
   if (error.status === 429 || /rate_limit/.test(code) || /rate limit|seconds/i.test(msg)) {
     return 'Most túl sok belépő levél ment ki. Kérjük, várj pár percet, és próbáld újra.';
   }
@@ -205,6 +271,7 @@ function selectTab(which) {
   $('#tab-link').setAttribute('aria-selected', String(!isPw));
   $('#pane-password').hidden = !isPw;
   $('#pane-link').hidden = isPw;
+  renderCaptcha(isPw ? 'password' : 'link'); // csak látható fülön jelenítjük meg
 }
 $('#tab-link').addEventListener('click', () => selectTab('link'));
 $('#tab-password').addEventListener('click', () => selectTab('password'));
@@ -233,14 +300,25 @@ $('#password-form').addEventListener('submit', async (e) => {
 
   const btn = form.querySelector('button[type=submit]');
   btn.disabled = true;
+  if (captchaPending('password')) {
+    btn.disabled = false;
+    return setPwLoginMsg(CAPTCHA_WAIT, true);
+  }
   setPwLoginMsg('Belépés…');
-  const { error } = await sb.auth.signInWithPassword({ email, password });
+  const { error } = await sb.auth.signInWithPassword({
+    email,
+    password,
+    options: { captchaToken: captchaToken('password') },
+  });
   btn.disabled = false;
+  resetCaptcha('password');
 
   if (error) {
     console.error('Jelszavas belépés hiba:', error.status, error.code, error.message);
     if (error.code === 'invalid_credentials' || /invalid login credentials/i.test(error.message)) {
       setPwLoginMsg('Hibás e-mail cím vagy jelszó. Ha még nem állítottál be jelszót, kérj belépő linket.', true);
+    } else if (error.code === 'captcha_failed' || /captcha/i.test(error.message)) {
+      setPwLoginMsg('A biztonsági ellenőrzés nem sikerült. Várd meg az új ellenőrzést, és próbáld újra.', true);
     } else if (error.code === 'email_not_confirmed') {
       setPwLoginMsg('Az e-mail címed még nincs megerősítve. Kérj belépő linket.', true);
     } else if (error.status === 429) {

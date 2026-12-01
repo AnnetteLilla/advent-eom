@@ -53,6 +53,7 @@
           <label>Jelszó
             <input name="password" type="password" required autocomplete="current-password" maxlength="72">
           </label>
+          <div class="captcha" id="captcha-password" hidden></div>
           <button type="submit" class="btn">Belépés</button>
           <p class="form-msg" id="password-msg" role="status" aria-live="polite"></p>
         </form>
@@ -82,6 +83,7 @@
           <span>Hozzájárulok, hogy a Fontana Egészségműhely marketing célú megkereséseket, hírleveleket küldjön
             számomra. <em class="optional">(nem kötelező)</em></span>
         </label>
+        <div class="captcha" id="captcha-link" hidden></div>
         <button type="submit" class="btn">Belépő link küldése</button>
         <p class="form-msg" id="login-msg" role="status" aria-live="polite"></p>
       </form>

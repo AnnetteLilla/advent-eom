@@ -80,6 +80,25 @@ Ha egy mappa üres, a felhasználó a „hamarosan felkerül” üzenetet látja
 
 3. **Deploy** (vagy Redeploy, ha a változókat utólag adtad meg).
 
+### 3. CAPTCHA (Cloudflare Turnstile) – robotok elleni védelem
+
+**A sorrend fontos!** Ha a Supabase-ben előbb kapcsolod be, mint ahogy az oldalon megjelenik az
+ellenőrzés, senki sem tud belépni.
+
+1. **Cloudflare** (ingyenes fiók: dash.cloudflare.com) → **Turnstile → Add widget**
+   - Widget name: `Adventi kalendárium`
+   - Hostname: `advent-eom.vercel.app`
+   - Widget mode: **Managed**
+   - Létrehozás után kapsz egy **Site Key**-t (nyilvános) és egy **Secret Key**-t (titkos).
+2. **Vercel → Settings → Environment Variables**: `TURNSTILE_SITE_KEY` = a *Site Key* → **Redeploy**.
+3. Ellenőrizd, hogy a belépő képernyőn a gomb fölött megjelent az ellenőrzés (zöld pipa).
+4. **Supabase → Authentication → Attack Protection → Enable Captcha protection**:
+   Provider: **Turnstile by Cloudflare**, Secret Key: a *Secret Key* → **Save**.
+
+Kikapcsolás fordított sorrendben: előbb a Supabase-ben, utána töröld a `TURNSTILE_SITE_KEY`-t.
+A Cloudflare a belépő képernyőn technikai adatokat (pl. IP-cím) dolgoz fel; ezt az Adatkezelési
+Tájékoztatóban is érdemes feltüntetni.
+
 ### Helyi teszt
 
 ```
