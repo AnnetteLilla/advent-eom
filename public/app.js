@@ -138,13 +138,8 @@ $('#login-form').addEventListener('submit', async (e) => {
   btn.disabled = false;
 
   if (error) {
-    const tooMany = error.status === 429 || /rate|seconds/i.test(error.message);
-    setLoginMsg(
-      tooMany
-        ? 'Túl sok kérés érkezett. Kérjük, várj egy kicsit, és próbáld újra.'
-        : 'Nem sikerült elküldeni a belépő linket. Ellenőrizd az e-mail címet, és próbáld újra.',
-      true
-    );
+    console.error('Belépő link hiba:', error.status, error.code, error.message);
+    setLoginMsg(otpErrorText(error), true);
     return;
   }
   setLoginMsg('');
@@ -152,6 +147,27 @@ $('#login-form').addEventListener('submit', async (e) => {
   waitingForEmail = true;
   show('sent');
 });
+
+function otpErrorText(error) {
+  const code = error.code || '';
+  const msg = error.message || '';
+  if (error.status === 429 || /rate_limit/.test(code) || /rate limit|seconds/i.test(msg)) {
+    return 'Most túl sok belépő levél ment ki. Kérjük, várj pár percet, és próbáld újra.';
+  }
+  if (code === 'email_address_invalid' || /invalid/i.test(msg) && /email/i.test(msg)) {
+    return 'Ez az e-mail cím nem fogadható el. Kérjük, ellenőrizd.';
+  }
+  if (code === 'signup_disabled' || /signups? not allowed/i.test(msg)) {
+    return 'A regisztráció jelenleg le van zárva.';
+  }
+  if (code === 'email_address_not_authorized' || /not authorized/i.test(msg)) {
+    return 'A levélküldés még nincs beállítva (saját SMTP szükséges). Kérjük, nézz vissza később.';
+  }
+  if (error.status >= 500 || /sending|smtp/i.test(msg)) {
+    return 'A belépő levelet most nem sikerült elküldeni. Kérjük, próbáld újra kicsit később.';
+  }
+  return `Nem sikerült elküldeni a belépő linket. (${msg || 'ismeretlen hiba'})`;
+}
 
 $('#back-login').addEventListener('click', () => {
   waitingForEmail = false;
