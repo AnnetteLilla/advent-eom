@@ -4,6 +4,7 @@ const TOTAL_DAYS = 24;
 // Rögzített "kevert" sorrend, mint egy igazi kalendáriumon
 const ORDER = [7, 15, 2, 20, 11, 4, 23, 9, 1, 17, 13, 6, 24, 10, 3, 19, 8, 14, 21, 5, 12, 18, 22, 16];
 const OPENED_KEY = 'advent-opened-days';
+const MARKETING_KEY = 'advent-marketing-optin';
 
 const $ = (sel) => document.querySelector(sel);
 const VIEWS = ['loading', 'login', 'sent', 'calendar', 'error'];
@@ -85,6 +86,7 @@ function render() {
     const name = session.user.user_metadata?.name;
     $('#user-name').textContent = name ? `Szia, ${name}!` : session.user.email;
     if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname);
+    saveMarketingOptIn();
     renderCalendar();
     show('calendar');
   } else {
@@ -93,6 +95,16 @@ function render() {
 }
 
 // ---------- Belépés ----------
+
+let savingMarketing = false;
+async function saveMarketingOptIn() {
+  if (savingMarketing || localStorage.getItem(MARKETING_KEY) !== '1') return;
+  savingMarketing = true;
+  const { error } = await sb.rpc('set_marketing_consent');
+  if (!error) localStorage.removeItem(MARKETING_KEY); // hiba esetén a következő betöltéskor újrapróbálja
+  else console.warn('Marketing hozzájárulás mentése sikertelen:', error.message);
+  savingMarketing = false;
+}
 
 function setLoginMsg(text, isError = false) {
   const el = $('#login-msg');
@@ -120,6 +132,12 @@ $('#login-form').addEventListener('submit', async (e) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setLoginMsg('Kérjük, érvényes e-mail címet adj meg.', true);
   if (!form.consent.checked) return setLoginMsg('A belépéshez el kell fogadnod az Adatkezelési Tájékoztatót.', true);
 
+  const marketing = form.marketing.checked;
+  // Visszatérő felhasználónál a Supabase nem frissíti a regisztrációs adatokat,
+  // ezért a hozzájárulást belépés után külön rögzítjük (lásd saveMarketingOptIn).
+  if (marketing) localStorage.setItem(MARKETING_KEY, '1');
+  else localStorage.removeItem(MARKETING_KEY);
+
   const btn = form.querySelector('button[type=submit]');
   btn.disabled = true;
   setLoginMsg('Küldés…');
@@ -132,6 +150,7 @@ $('#login-form').addEventListener('submit', async (e) => {
         name,
         privacy_accepted_at: new Date().toISOString(),
         privacy_version: await getPrivacyVersion(),
+        marketing_consent: marketing,
       },
     },
   });

@@ -13,6 +13,7 @@ Adatkezelési Tájékoztatót, majd e-mailben kapott belépő linkkel lép be. A
 | `api/day.js` | Egy nap fájljai – csak belépett felhasználónak és csak az adott naptól |
 | `api/privacy.js` | Az Adatkezelési Tájékoztató a `Data` bucketből (`/api/privacy?open=1` megnyitja) |
 | `supabase/setup.sql` | `advent_users` tábla (név, e-mail, hozzájárulás ideje és verziója) |
+| `supabase/002_marketing.sql` | Marketing / hírlevél hozzájárulás oszlopai (a setup.sql után futtatandó) |
 
 A bucketek **privátok maradnak**: a fájlokat a szerver adja ki 1 óráig érvényes, aláírt linkkel.
 
@@ -48,7 +49,7 @@ Ha egy mappa üres, a felhasználó a „hamarosan felkerül” üzenetet látja
 
 ### 1. Supabase
 
-1. **SQL Editor** → illeszd be és futtasd le a `supabase/setup.sql` tartalmát.
+1. **SQL Editor** → illeszd be és futtasd le a `supabase/setup.sql`, majd a `supabase/002_marketing.sql` tartalmát.
 2. **Authentication → Sign In / Providers → Email**: legyen bekapcsolva.
 3. **Authentication → URL Configuration**:
    - *Site URL*: a Vercel-cím, pl. `https://advent.vercel.app`
@@ -94,7 +95,11 @@ Előbb hozz létre egy `.env.local` fájlt a `.env.example` alapján. Egy késő
   verziója (fájlnév és módosítási idő). Ez igazolja a hozzájárulást.
 - Felhasználó törlése: **Authentication → Users → Delete user**. Ilyenkor a táblából is automatikusan
   törlődik a sora.
-- Exportálás (pl. hírlevélhez): **Table Editor → advent_users → Export to CSV**. Csak akkor küldj
-  hírlevelet, ha az Adatkezelési Tájékoztató erre is kiterjed.
+- **Marketing / hírlevél hozzájárulás** (nem kötelező jelölőnégyzet): a `marketing_consent` és a
+  `marketing_consent_at` oszlop rögzíti. Beállítás: futtasd le a `supabase/002_marketing.sql`-t.
+  Hírlevelet **csak** azoknak küldj, akiknél `marketing_consent = true`, és minden levélben legyen
+  leiratkozási lehetőség. Lista: `select name, email, marketing_consent_at from advent_users where marketing_consent;`
+- Exportálás: **Table Editor → advent_users → Export to CSV** (szűrd `marketing_consent = true`-ra).
+  Az Adatkezelési Tájékoztatónak a marketing célú adatkezelésre is ki kell terjednie.
 - Az oldal nem használ külső betűtípust vagy követőkódot. Egyetlen külső forrása a Supabase JS
   könyvtár (jsDelivr CDN).

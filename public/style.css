@@ -128,6 +128,7 @@ input:focus-visible { outline: 3px solid rgba(31, 79, 163, 0.35); border-color: 
 label.check { display: flex; align-items: flex-start; gap: 10px; font-weight: 400; }
 label.check input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--red); flex: none; }
 label.check a { color: var(--blue); font-weight: 600; }
+label.check .optional { color: var(--muted); font-style: normal; font-size: 0.9em; white-space: nowrap; }
 
 .btn {
   display: inline-block;
