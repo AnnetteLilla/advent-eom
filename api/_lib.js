@@ -7,9 +7,20 @@ const ADVENT_FOLDER = () => process.env.ADVENT_FOLDER || 'Advent';
 const DATA_FOLDER = () => process.env.DATA_FOLDER || 'Data';
 const SIGNED_URL_SECONDS = 60 * 60; // 1 óra
 
+/** https://xxx.supabase.co – levágja a véletlenül bemásolt /rest/v1/ stb. részt és a szóközöket. */
+export function supabaseUrl() {
+  const raw = (process.env.SUPABASE_URL || '').trim();
+  if (!raw) return '';
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return raw.replace(/\/+$/, '');
+  }
+}
+
 export function adminClient() {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = supabaseUrl();
+  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
   if (!url || !key) {
     throw new Error('Hiányzik a SUPABASE_URL vagy a SUPABASE_SERVICE_ROLE_KEY környezeti változó.');
   }
@@ -19,7 +30,7 @@ export function adminClient() {
 }
 
 function bucket() {
-  const b = process.env.SUPABASE_BUCKET;
+  const b = (process.env.SUPABASE_BUCKET || '').trim().replace(/^\/+|\/+$/g, '');
   if (!b) throw new Error('Hiányzik a SUPABASE_BUCKET környezeti változó.');
   return b;
 }

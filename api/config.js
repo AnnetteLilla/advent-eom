@@ -1,9 +1,9 @@
 // Nyilvános beállítások a böngészőnek: Supabase URL, anon kulcs és hogy hányadik ablakig lehet nyitni.
-import { openUpTo, todayDay, fail } from './_lib.js';
+import { openUpTo, todayDay, fail, supabaseUrl as getSupabaseUrl } from './_lib.js';
 
 export default function handler(req, res) {
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
+  const supabaseUrl = getSupabaseUrl();
+  const supabaseAnonKey = (process.env.SUPABASE_ANON_KEY || '').trim();
   if (!supabaseUrl || !supabaseAnonKey) {
     return fail(res, 500, 'A szerver nincs beállítva (SUPABASE_URL / SUPABASE_ANON_KEY).');
   }
