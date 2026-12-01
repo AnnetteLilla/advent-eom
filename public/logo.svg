@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-52 -52 104 104" role="img" aria-label="Piros-kék yin-jang">
+  <circle r="50" fill="#ffffff"/>
+  <circle r="47" fill="#1f4fa3"/>
+  <path d="M0,-47 A47,47 0 0 1 0,47 A23.5,23.5 0 0 1 0,0 A23.5,23.5 0 0 0 0,-47 Z" fill="#d1202f"/>
+  <circle cy="-23.5" r="7" fill="#d1202f"/>
+  <circle cy="23.5" r="7" fill="#1f4fa3"/>
+</svg>

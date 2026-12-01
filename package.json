@@ -1,0 +1,16 @@
+{
+  "name": "adventi-kalendarium",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Digitális adventi kalendárium – Egyszerű Öngyógyító Módszerek · Egészségfejlesztés",
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

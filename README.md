@@ -1,2 +1,99 @@
-# advent-eom
-Egyszerű Öngyógyító Módszerek Adventi naptár weboldal
+# Adventi kalendárium – Egyszerű Öngyógyító Módszerek · Egészségfejlesztés
+
+24 napos digitális adventi kalendárium. A felhasználó megadja a nevét és az e-mail címét, elfogadja az
+Adatkezelési Tájékoztatót, majd e-mailben kapott belépő linkkel lép be. Az N. ablak december N-én nyílik
+(budapesti idő szerint). Az időzárat a szerver ellenőrzi, így a böngészőből sem lehet előre kinyitni.
+
+## Felépítés
+
+| Fájl | Szerep |
+|---|---|
+| `public/` | A weboldal (HTML, CSS, JS, `logo.svg` – piros-kék yin-jang) |
+| `api/config.js` | Supabase URL, anon kulcs és hogy ma hányadik ablakig lehet nyitni |
+| `api/day.js` | Egy nap fájljai – csak belépett felhasználónak és csak az adott naptól |
+| `api/privacy.js` | Az Adatkezelési Tájékoztató a `Data` mappából (`/api/privacy?open=1` megnyitja) |
+| `supabase/setup.sql` | `advent_users` tábla (név, e-mail, hozzájárulás ideje és verziója) |
+
+A bucket **privát marad**: a fájlokat a szerver adja ki 1 óráig érvényes, aláírt linkkel.
+
+## A napok tartalma (Supabase Storage)
+
+```
+<bucket>/
+  Advent/
+    December1/   ← 1. nap
+    December2/   ← 2. nap
+    …
+    December24/
+  Data/
+    Adatkezelesi_tajekoztato.pdf
+```
+
+Egy napi mappában bármennyi fájl lehet. Név szerinti sorrendben jelennek meg, ezért érdemes számmal
+kezdeni őket (`1_kep.jpg`, `2_szoveg.txt`, `3_video.mp4`). A támogatott fájltípusok és megjelenésük:
+
+- **kép** (jpg, png, webp, gif, svg): kép
+- **videó** (mp4, webm, mov): lejátszó
+- **hang** (mp3, m4a, wav): lejátszó
+- **PDF**: beágyazva, megnyitás gombbal
+- **.txt / .md**: formázott szöveg (`# Cím`, `**félkövér**`, `- felsorolás`, a linkek kattinthatók);
+  UTF-8 és a régi Windows-os (ANSI) magyar kódolás is jó
+- **.html**: formázott szöveg (a scriptek kiszűrve)
+- **egyéb**: letöltés gomb
+
+Ha egy mappa üres, a felhasználó a „hamarosan felkerül” üzenetet látja.
+
+## Beállítás
+
+### 1. Supabase
+
+1. **SQL Editor** → illeszd be és futtasd le a `supabase/setup.sql` tartalmát.
+2. **Authentication → Sign In / Providers → Email**: legyen bekapcsolva.
+3. **Authentication → URL Configuration**:
+   - *Site URL*: a Vercel-cím, pl. `https://advent.vercel.app`
+   - *Redirect URLs*: ugyanez, plusz helyi teszthez `http://localhost:3000`
+4. **Authentication → Emails → Magic Link**: írd át magyarra a levelet, pl.:
+   - Tárgy: `Belépés az adventi kalendáriumba`
+   - Szöveg: `<h2>Szia!</h2><p>Kattints ide a belépéshez: <a href="{{ .ConfirmationURL }}">Kinyitom a kalendáriumot</a></p>`
+   - Ugyanezt állítsd be a **Confirm signup** sablonnál is: az első belépéskor ez a levél megy ki.
+5. ⚠️ **Saját SMTP kell!** A Supabase beépített levelezője óránként csak néhány levelet küld, és
+   csak a projekt csapattagjainak. Egy Facebook-közönségnek ez nem elég. Állíts be egy saját SMTP-t
+   (**Authentication → Emails → SMTP Settings**), pl. Brevo, Resend vagy a tárhelyed SMTP-je, majd
+   emeld meg a küldési limitet (**Authentication → Rate Limits**).
+
+### 2. Vercel
+
+1. Töltsd fel a mappát egy GitHub repóba, majd a Vercelen: **Add New → Project → Import**.
+   Framework: *Other*, Build Command: üres, Output Directory: `public`.
+2. **Settings → Environment Variables** (lásd `.env.example`):
+
+   | Név | Érték |
+   |---|---|
+   | `SUPABASE_URL` | Supabase → Project Settings → API → Project URL |
+   | `SUPABASE_ANON_KEY` | anon / publishable kulcs |
+   | `SUPABASE_SERVICE_ROLE_KEY` | service_role / secret kulcs (**titkos, csak itt!**) |
+   | `SUPABASE_BUCKET` | a bucket neve |
+   | `ADVENT_YEAR` | `2026` |
+
+3. **Deploy** (vagy Redeploy, ha a változókat utólag adtad meg).
+
+### Helyi teszt
+
+```
+npm install
+npx vercel dev
+```
+
+Előbb hozz létre egy `.env.local` fájlt a `.env.example` alapján. Egy későbbi napot az
+`ADVENT_TEST_DATE=2026-12-24` változóval próbálhatsz ki. Élesben ezt **ne** állítsd be!
+
+## Adatkezelés
+
+- Az `advent_users` táblába kerül a név, az e-mail cím, az elfogadás időpontja és a tájékoztató
+  verziója (fájlnév és módosítási idő). Ez igazolja a hozzájárulást.
+- Felhasználó törlése: **Authentication → Users → Delete user**. Ilyenkor a táblából is automatikusan
+  törlődik a sora.
+- Exportálás (pl. hírlevélhez): **Table Editor → advent_users → Export to CSV**. Csak akkor küldj
+  hírlevelet, ha az Adatkezelési Tájékoztató erre is kiterjed.
+- Az oldal nem használ külső betűtípust vagy követőkódot. Egyetlen külső forrása a Supabase JS
+  könyvtár (jsDelivr CDN).

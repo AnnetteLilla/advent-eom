@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adventi kalendárium · Egyszerű Öngyógyító Módszerek</title>
+  <meta name="description" content="24 nap, 24 egyszerű öngyógyító módszer. Az Egyszerű Öngyógyító Módszerek és az Egészségfejlesztés adventi kalendáriuma.">
+  <meta property="og:title" content="Adventi kalendárium · Egyszerű Öngyógyító Módszerek">
+  <meta property="og:description" content="24 nap, 24 egyszerű öngyógyító módszer. Minden nap kinyílik egy új ablak.">
+  <meta property="og:image" content="/logo.svg">
+  <meta name="theme-color" content="#0e1a36">
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div class="snow" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <img src="/logo.svg" class="logo" alt="Egyszerű Öngyógyító Módszerek logó" width="72" height="72">
+    <div class="titles">
+      <p class="eyebrow">Egyszerű Öngyógyító Módszerek · Egészségfejlesztés</p>
+      <h1>Adventi kalendárium</h1>
+    </div>
+    <div class="user-box" id="user-box" hidden>
+      <span id="user-name"></span>
+      <button type="button" class="link-btn" id="logout">Kilépés</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="view" id="view-loading">
+      <p class="muted center">Betöltés…</p>
+    </section>
+
+    <section class="view card" id="view-login" hidden>
+      <h2>Csatlakozz!</h2>
+      <p>24 napon át minden nap kinyílik egy új ablak egy egyszerű, otthon is végezhető öngyógyító módszerrel.
+        Add meg a neved és az e-mail címed, és küldünk egy belépő linket. Jelszó nem kell.</p>
+      <form id="login-form" novalidate>
+        <label>Név
+          <input name="name" required autocomplete="name" maxlength="100">
+        </label>
+        <label>E-mail cím
+          <input name="email" type="email" required autocomplete="email" maxlength="200">
+        </label>
+        <label class="check">
+          <input type="checkbox" name="consent" required>
+          <span>Elolvastam és elfogadom az
+            <a href="/api/privacy?open=1" target="_blank" rel="noopener">Adatkezelési Tájékoztatót</a>.</span>
+        </label>
+        <button type="submit" class="btn">Belépő link küldése</button>
+        <p class="form-msg" id="login-msg" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="view card" id="view-sent" hidden>
+      <h2>Nézd meg a postafiókod!</h2>
+      <p>Küldtünk egy belépő linket ide: <strong id="sent-email"></strong>.
+        Kattints rá, és már nyithatod is az ablakokat.</p>
+      <p class="muted">Ha pár perc alatt sem érkezik meg, nézd meg a Spam és a Promóciók mappát is.</p>
+      <button type="button" class="link-btn" id="back-login">Másik e-mail címet adok meg</button>
+    </section>
+
+    <section class="view" id="view-calendar" hidden>
+      <p class="intro" id="intro"></p>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section class="view card" id="view-error" hidden>
+      <h2>Hoppá!</h2>
+      <p id="error-text">Valami hiba történt.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a href="/api/privacy?open=1" target="_blank" rel="noopener">Adatkezelési Tájékoztató</a>
+    <span aria-hidden="true">·</span>
+    <span>Egyszerű Öngyógyító Módszerek · Egészségfejlesztés</span>
+  </footer>
+
+  <dialog id="modal" aria-labelledby="modal-title">
+    <button type="button" class="modal-close" id="modal-close" aria-label="Bezárás">×</button>
+    <h2 id="modal-title"></h2>
+    <div id="modal-body" class="modal-body"></div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
